@@ -1,0 +1,48 @@
+# Sensitive credentials & keys
+.ssh/
+.mcp-auth/
+.vault_password
+Y
+Y.pub
+ee2
+
+# Windows system files
+NTUSER.DAT
+NTUSER.DAT*
+ntuser.dat.LOG*
+ntuser.ini
+IntelGraphicsProfiles/
+
+# Application data & caches
+AppData/
+Downloads/
+.conda/
+.ollama/
+.docker/
+.local/
+.VirtualBox/
+
+# Editor & tool configs (credentials may be stored here)
+.claude.json
+.claude.json.backup.*
+.cursor/
+.copilot/
+.gemini/
+.vscode/
+.vscode-shared/
+.agents/
+.aitk/
+.antigravity/
+.chocolatey/
+.gitlab/
+.openclaw/
+.rest-client/
+.config/
+.zshrc
+
+# Runtimes & large installs
+go/
+"Wavesor Software/"
+
+# Terraform skill
+terraform-skill/

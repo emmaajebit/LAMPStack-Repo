@@ -1,0 +1,112 @@
+- name: Install LAMP stack on AWS EC2 instances
+  hosts: ec2
+  become: yes
+  gather_facts: yes
+
+  vars:
+    php_packages:
+      - php
+      - php-mysql
+      - php-cli
+      - php-cgi
+      - php-gd
+      - libapache2-mod-php
+    mysql_root_password: "{{ vault_mysql_root_password }}"
+
+  pre_tasks:
+    - name: Assert Debian-based OS
+      assert:
+        that: ansible_os_family == "Debian"
+        fail_msg: "This playbook only supports Debian/Ubuntu systems."
+
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+  handlers:
+    - name: Restart Apache
+      service:
+        name: apache2
+        state: restarted
+
+    - name: Restart MySQL
+      service:
+        name: mysql
+        state: restarted
+
+  tasks:
+    # --- Apache ---
+    - name: Install Apache
+      apt:
+        name: apache2
+        state: present
+      notify: Restart Apache
+
+    - name: Enable and start Apache
+      service:
+        name: apache2
+        state: started
+        enabled: yes
+
+    - name: Enable Apache mod_rewrite
+      apache2_module:
+        name: rewrite
+        state: present
+      notify: Restart Apache
+
+    # --- MySQL ---
+    - name: Install MySQL and Python MySQL library
+      apt:
+        name:
+          - mysql-server
+          - python3-pymysql
+        state: present
+
+    - name: Enable and start MySQL
+      service:
+        name: mysql
+        state: started
+        enabled: yes
+
+    - name: Set MySQL root password
+      mysql_user:
+        name: root
+        password: "{{ mysql_root_password }}"
+        login_unix_socket: /var/run/mysqld/mysqld.sock
+        state: present
+      notify: Restart MySQL
+
+    - name: Remove anonymous MySQL users
+      mysql_user:
+        name: ""
+        host_all: yes
+        login_user: root
+        login_password: "{{ mysql_root_password }}"
+        state: absent
+
+    - name: Remove MySQL test database
+      mysql_db:
+        name: test
+        login_user: root
+        login_password: "{{ mysql_root_password }}"
+        state: absent
+
+    - name: Disallow remote root login
+      mysql_user:
+        name: root
+        host: "{{ item }}"
+        login_user: root
+        login_password: "{{ mysql_root_password }}"
+        state: absent
+      loop:
+        - "{{ ansible_hostname }}"
+        - "127.0.0.1"
+        - "::1"
+
+    # --- PHP ---
+    - name: Install PHP and modules
+      apt:
+        name: "{{ php_packages }}"
+        state: present
+      notify: Restart Apache
